@@ -2852,6 +2852,7 @@ fn generate_jni_get_field_call(
     this_or_class: &TokenStream,
     field_id: &TokenStream,
     type_mappings: &TypeMappings,
+    return_type: &TokenStream,
 ) -> TokenStream {
     let call_prefix = if is_static { "GetStatic" } else { "Get" };
 
@@ -2859,6 +2860,8 @@ fn generate_jni_get_field_call(
     let (top_check, call_fn, return_tokens) = if let Some(prim) =
         field_type.try_as_primitive(type_mappings)
     {
+        let rust_type_name = prim.to_rust_type();
+        let return_token = generate_return_expression(&rust_type_name, return_type, quote! {ret});
         match prim {
             PrimitiveType::Void => {
                 // Void fields don't make sense but we handle them for completeness
@@ -2866,35 +2869,35 @@ fn generate_jni_get_field_call(
             }
             PrimitiveType::Boolean => {
                 let call_fn = format_ident!("{}BooleanField", call_prefix);
-                (quote! {}, call_fn, quote! { ret })
+                (quote! {}, call_fn, return_token)
             }
             PrimitiveType::Byte => {
                 let call_fn = format_ident!("{}ByteField", call_prefix);
-                (quote! {}, call_fn, quote! { ret })
+                (quote! {}, call_fn, return_token)
             }
             PrimitiveType::Char => {
                 let call_fn = format_ident!("{}CharField", call_prefix);
-                (quote! {}, call_fn, quote! { ret })
+                (quote! {}, call_fn, return_token)
             }
             PrimitiveType::Short => {
                 let call_fn = format_ident!("{}ShortField", call_prefix);
-                (quote! {}, call_fn, quote! { ret })
+                (quote! {}, call_fn, return_token)
             }
             PrimitiveType::Int => {
                 let call_fn = format_ident!("{}IntField", call_prefix);
-                (quote! {}, call_fn, quote! { ret })
+                (quote! {}, call_fn, return_token)
             }
             PrimitiveType::Long => {
                 let call_fn = format_ident!("{}LongField", call_prefix);
-                (quote! {}, call_fn, quote! { ret })
+                (quote! {}, call_fn, return_token)
             }
             PrimitiveType::Float => {
                 let call_fn = format_ident!("{}FloatField", call_prefix);
-                (quote! {}, call_fn, quote! { ret })
+                (quote! {}, call_fn, return_token)
             }
             PrimitiveType::Double => {
                 let call_fn = format_ident!("{}DoubleField", call_prefix);
-                (quote! {}, call_fn, quote! { ret })
+                (quote! {}, call_fn, return_token)
             }
         }
     } else {
@@ -2952,6 +2955,21 @@ fn generate_jni_get_field_call(
             Ok(#return_tokens)
         }
     }
+}
+
+fn generate_return_expression(
+    input_type: &TokenStream,
+    return_type: &TokenStream,
+    return_token: TokenStream,
+) -> TokenStream {
+    // TokenStream does not implement PartialEq
+    let input_str = input_type.to_string().replace(char::is_whitespace, "");
+    let return_str = return_type.to_string().replace(char::is_whitespace, "");
+
+    if input_str == return_str {
+        return return_token;
+    }
+    return quote! { unsafe { std::mem::transmute::<#input_type, #return_type>(#return_token) } };
 }
 
 /// Generate JNI set field call code for a given field type
@@ -3182,6 +3200,7 @@ fn generate_fields(
                 &this_or_class,
                 &quote! { api.#field_id_field.into_raw() },
                 type_mappings,
+                &return_type,
             );
 
             // Generate null check if non_null is true
