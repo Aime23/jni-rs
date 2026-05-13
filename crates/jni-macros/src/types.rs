@@ -51,6 +51,20 @@ impl PrimitiveType {
             PrimitiveType::Double => "D",
         }
     }
+
+    pub fn to_rust_type(&self) -> TokenStream {
+        match self {
+            PrimitiveType::Void => quote! { never },
+            PrimitiveType::Boolean => quote! { bool },
+            PrimitiveType::Byte => quote! { i8 },
+            PrimitiveType::Char => quote! { char },
+            PrimitiveType::Short => quote! { i16 },
+            PrimitiveType::Int => quote! { i32 },
+            PrimitiveType::Long => quote! { i64 },
+            PrimitiveType::Float => quote! { f32 },
+            PrimitiveType::Double => quote! { f64 },
+        }
+    }
 }
 
 /// Represents a Java class name (package + class)
