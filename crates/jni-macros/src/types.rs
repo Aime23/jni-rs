@@ -458,6 +458,7 @@ impl RustType {
     }
 }
 
+#[derive(Debug)]
 pub enum ConcreteType {
     Primitive {
         primitive: PrimitiveType,
@@ -697,8 +698,12 @@ impl TypeMappings {
         for (rust_name, path, prim_type) in jni_sys_prim_types {
             let full_path = format!("{}::{}", jni_crate_str, path);
             type_mappings
-                .insert_prim_type(rust_name, prim_type, &full_path, true)
+                .insert_prim_type(rust_name, prim_type.clone(), &full_path, true)
                 .expect("Failed to insert jni::sys primitive type mapping");
+            type_mappings
+                .insert_prim_type(&full_path, prim_type, &full_path, true)
+                .expect("Failed to insert jni::sys primitive type mapping");
+
         }
 
         let rust_prim_types = [
