@@ -2861,6 +2861,27 @@ fn generate_jni_get_field_call(
         field_type.try_as_primitive(type_mappings)
     {
         let rust_type_name = prim.to_rust_type();
+        let return_type = if let Some(return_type_name) =
+            type_mappings.map_alias(&return_type.to_string().replace(char::is_whitespace, ""))
+        {
+            match return_type_name {
+                ConcreteType::Primitive {
+                    primitive,
+                    is_builtin,
+                    path: _,
+                } => {
+                    if is_builtin {
+                        &primitive.to_rust_type()
+                    } else {
+                        return_type
+                    }
+                }
+                _ => return_type,
+            }
+        } else {
+            return_type
+        };
+
         let return_token = generate_return_expression(&rust_type_name, return_type, quote! {ret});
         match prim {
             PrimitiveType::Void => {
