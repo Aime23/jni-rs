@@ -427,7 +427,7 @@ pub fn generate_native_method_abi_check(
     };
 
     quote! {
-        // Use atomic fetch_update to guard the ABI check. The closure runs without holding
+        // Use atomic try_update to guard the ABI check. The closure runs without holding
         // any lock, so multiple threads may race and perform the check concurrently on first
         // invocation. This is acceptable since the check should always succeed or fail consistently.
         //
@@ -442,7 +442,7 @@ pub fn generate_native_method_abi_check(
         // The closure returns Some(true) only after the check succeeds.
         // If the check panics, the flag stays false and other attempts to call this method will
         // retry the check (in case the program doesn't abort).
-        let _ = _ABI_CHECK_DONE.fetch_update(
+        let _ = _ABI_CHECK_DONE.try_update(
             ::std::sync::atomic::Ordering::AcqRel,   // set ordering
             ::std::sync::atomic::Ordering::Acquire,   // fetch ordering
             |done| {
