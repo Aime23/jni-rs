@@ -3218,7 +3218,7 @@ fn generate_return_expression(
     if input_str == return_str {
         return return_token;
     }
-    return quote! { unsafe { std::mem::transmute::<#input_type, #return_type>(#return_token) } };
+    return quote! { unsafe { std::mem::transmute::<_, #return_type>(#return_token) } };
 }
 
 /// Generate JNI set field call code for a given field type
